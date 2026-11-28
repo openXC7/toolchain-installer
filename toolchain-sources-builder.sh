@@ -340,6 +340,42 @@ patch_fasm_antlr_build() {
 			    f.write(content)
 			PYEOF
 	fi
+
+	# 7. setup.py catches a failed ANTLR build, prints the traceback and
+	#    keeps going, so pip still reports success and produces a wheel whose
+	#    parser library was never built. The installer's post-install check
+	#    then fails on the *masked* ImportError ("cannot import name
+	#    'antlr_to_tuple' from a partially initialized module") instead of the
+	#    CMake error that caused it (see openXC7/toolchain-installer#16).
+	#    Fail the build so the real error is what the user reads.
+	if ! grep -q fasm_antlr_build_failure_is_fatal "$setup_py"; then
+		python3 - "$setup_py" <<-'PYEOF'
+			import sys
+			path = sys.argv[1]
+			with open(path) as f:
+			    content = f.read()
+			old = """        except BaseException as e:
+            print(
+                "Failed to build ANTLR parser, "
+                "falling back on slower textX parser. Error:\\n", e)
+            traceback.print_exc()
+"""
+			new = """        except BaseException as e:
+            # fasm_antlr_build_failure_is_fatal: a wheel without the parser
+            # is unusable here, and the installer's later import check would
+            # hide this error behind a masked ImportError (#16).
+            print(
+                "Failed to build ANTLR parser; refusing to install a FASM "
+                "package without it. Error:\\n", e, file=sys.stderr)
+            traceback.print_exc()
+            raise
+"""
+			assert content.count(old) == 1, "FASM setup.py exception handler changed"
+			content = content.replace(old, new)
+			with open(path, "w") as f:
+			    f.write(content)
+			PYEOF
+	fi
 }
 
 run_as_root() {
@@ -545,7 +581,10 @@ build_prjxray() (
 		rm -f "$requirements"
 	fi
 
-	# FASM's build can report success after silently falling back to textX.
+	# The patched build refuses to install a parser-less FASM (see
+	# patch_fasm_antlr_build()), but verify the installed package anyway: a
+	# stale wheel from an earlier run, or upstream changing its build, would
+	# otherwise leave the slow textX parser in the venv.
 	python3 -c 'import fasm.parser; assert fasm.parser.implementation == "antlr", "FASM ANTLR parser failed to build"; assert list(fasm.parser.parse_fasm_string("TEST.FEATURE"))[0].set_feature.feature == "TEST.FEATURE"'
 	# The packages must not be installed editable: that would leave the venv
 	# importing from this build directory, so an installation copied or shared

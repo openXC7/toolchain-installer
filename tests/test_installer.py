@@ -244,7 +244,8 @@ class InstallerTests(unittest.TestCase):
             cpp=$fasm/third_party/antlr4/runtime/Cpp
             mkdir -p "$fasm/src" "$cpp/cmake" "$cpp/runtime"
             # Markers of already applied patches, so only the grammar patch runs.
-            echo '__hash__ = object.__hash__' > "$fasm/setup.py"
+            printf '%s\n' '__hash__ = object.__hash__' \
+                'fasm_antlr_build_failure_is_fatal' > "$fasm/setup.py"
             echo '# ANTLR4_ROOT is the local submodule' > "$cpp/cmake/ExternalAntlr4Cpp.cmake"
             touch "$cpp/CMakeLists.txt"
             echo '-DUTF8_TESTS=OFF' > "$cpp/runtime/CMakeLists.txt"
@@ -259,6 +260,35 @@ class InstallerTests(unittest.TestCase):
             [[ $(grep -c 'add_custom_target(fasm_grammar' "$cmake") == 1 ]]
             [[ $(grep -cE 'add_dependencies\(parse_fasm(_tests|_run)? fasm_grammar\)' "$cmake") == 3 ]]
             grep -A2 'add_custom_target(fasm_grammar' "$cmake" | grep -q '# Include generated files'
+        ''')
+        self.assert_ok(result)
+
+    def test_fasm_antlr_build_failure_aborts_the_install(self):
+        """A swallowed CMake error must not install a parser-less FASM (#16)."""
+        result = self.shell(r'''
+            fasm=prjxray/third_party/fasm
+            cpp=$fasm/third_party/antlr4/runtime/Cpp
+            mkdir -p "$fasm/src" "$cpp/cmake" "$cpp/runtime"
+            # Markers of the other patches, so only the setup.py one runs.
+            printf '%s\n' '__hash__ = object.__hash__' \
+                '        except BaseException as e:' \
+                '            print(' \
+                '                "Failed to build ANTLR parser, "' \
+                '                "falling back on slower textX parser. Error:\n", e)' \
+                '            traceback.print_exc()' > "$fasm/setup.py"
+            echo '# ANTLR4_ROOT is the local submodule' > "$cpp/cmake/ExternalAntlr4Cpp.cmake"
+            touch "$cpp/CMakeLists.txt"
+            echo '-DUTF8_TESTS=OFF' > "$cpp/runtime/CMakeLists.txt"
+            echo 'add_custom_target(fasm_grammar' > "$fasm/src/CMakeLists.txt"
+            cd prjxray
+            patch_fasm_antlr_build
+            patch_fasm_antlr_build
+            setup=third_party/fasm/setup.py
+            [[ $(grep -c fasm_antlr_build_failure_is_fatal "$setup") == 1 ]]
+            grep -q 'refusing to install a FASM' "$setup"
+            ! grep -q 'falling back on slower textX parser' "$setup"
+            # The re-raise stays inside the handler, after the traceback.
+            grep -A1 'traceback.print_exc()' "$setup" | grep -qx '            raise'
         ''')
         self.assert_ok(result)
 
