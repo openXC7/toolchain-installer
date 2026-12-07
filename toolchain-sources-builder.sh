@@ -35,18 +35,29 @@ YOSYS_HASH=v0.71
 # replaces nextpnr-xilinx, which is archived -- 0.9.8 was that line's last
 # release and the toolchain now builds this instead.
 #
-# 42d06c5f is main's merge of #212 (2026-11-19).  Since 4e89c503: per-speed-
-# grade timing tables (#179) and the PAD row counting user I/O only (#212); the
-# hold-fix shared-wire group walked as router2 does (#209, #143), and the
-# sinkless net no longer sets the worst slack (#206); the placer's timeout in
-# 64 bits (#205); differential-pair N taken from the package (#194) and
-# IBUFDS_DIFF_OUT packed as a pair of input buffers (#204); a BEL attribute in
-# both forms, including for -o preplaced IOBs (#192); the inverted clock timed
-# on the falling edge (#174) and the clock-net inverter folded into a slice FF
-# or SRL clock (#177); off-slice SRL Q31 folding and SRLC16E clock handling
-# (#165-#171); part resource limits checked after cell insertion (#180); a
-# create_clock period that must be positive (#210); and regression guards for
-# each (#186, #176, #207).
+# 12b4fb47 is main's merge of #288 (2026-12-05), 173 commits on from 42d06c5f.
+# Since 42d06c5f, by area: timing -- --timing-cal prices each arc from a
+# calibration table, with the xc7a50t-1 slow corner matched to Vivado and an
+# xc7vx485t-2 table (#259), DSP48E1 arcs from that table and LUT
+# route-throughs priced per input pin; get_arrival_slack counts a clock's
+# opposite-edge paths, and a block RAM clock pin is 60 ps later than a
+# flip-flop's, with RAMB36 read, address and data-in arcs (#190).  Placement --
+# sparse-refine and replicate are opt-in (#266, #267), macro-region confines a
+# block to a clock region (#258) and place-metrics writes the placement's
+# scores; placer_heap takes a seed file, legalise-only and a legalise effort
+# (#257), and the static placer's wirelength exponent is relative to the net's
+# bounding box edge (#288).  Cells -- XADC (#250), DNA_PORT.IN_USE (#249),
+# LVDS_25 DIFF_TERM in HR banks (#247), XDC PULLUP/PULLDOWN/KEEPER (#246), the
+# xc7z015 device (#213), the Zynq HP IOLOGIC sites (#238), the ISERDESE2
+# tie-offs and clock inversion (#216, #224, #225, #237), GTPE2_COMMON reference
+# clocks on GTGREFCLK and from a neighbour (#248, #219), BUFH clocking routed
+# through the global clocks and kept in its clock region (#275), and MMCME2
+# dynamic fine phase shift (#277).  Partial reconfiguration -- ICAPE2 placement
+# writing ICAP.IN_USE (#255, #276) and reconfigurable windows (#258).  Elsewhere
+# -- the frontend rejects a module that instantiates itself (#198), router2
+# stops mode 1 on an empty queue (#280) and does not overflow a net without
+# arcs (#203), a quoted XDC word with spaces is one argument (#279),
+# fasm2netlist moved to f74474c (#270), and the meta submodule to e87f1b16.
 #
 # The previous pin, 4e89c503, was main as of 27 merges on top of 3e5c2cdd.  By
 # area: DSP48E1 --
@@ -90,12 +101,19 @@ YOSYS_HASH=v0.71
 # OFB shape above was accepted but never worked in hardware), and -o preplaced
 # / -o prerouted / -o holdbufs replaying a reference build's placement and
 # routing (#30).
-NEXTPNR_HASH=42d06c5ff00aa04fd06f414b8e0e1ef3673c3a33
+NEXTPNR_HASH=12b4fb47e13de471fe434ef957baebbf2c090545
 # The frame tools, at the openXC7/prjxray tip.  The engine's own CI still names
 # 54fea88c (PRJXRAY_REV); #34-#56 since then move fasm2frames and bit2fasm into
 # the prjxray package with console scripts, make pyjson5 optional, validate
 # bitread/segmatch/frames input, add sanitizer and CI coverage, and carry the
-# CMake/YAML dependency fixes.  The database format they read is unchanged.
+# CMake/YAML dependency fixes.  Since 1cd6ae3e, fasm2frames reports a missing
+# database or part, values that do not fit and bad input without a traceback,
+# and writes its output atomically (#57); the settings and fuzzers add the
+# xc7z015 fabric with its xc7z015clg485 parts (#60), map the xc7z007s to the
+# xc7z010 fabric, and write one specimen where top.py fixes the seed (#119);
+# PRJXRAY_USE_SYSTEM_LIBS builds against installed libraries (#61); and
+# download-latest-db.sh clones openXC7/prjxray-db (#118).  The database format
+# they read is unchanged.
 #
 # Tag 0.9.2 predates the HP-bank glue and tile-alias fixes the current database
 # needs.  Sixteen merges landed before 54fea88c: xc7frames2bit refuses
@@ -111,15 +129,16 @@ NEXTPNR_HASH=42d06c5ff00aa04fd06f414b8e0e1ef3673c3a33
 # offsets of IOB33/IOI3 and IOB18 (#20, #21); checkdb keeps bit occupancy in a
 # bitmap (#24) and accepts declared aliases in its strict duplicate detection
 # (#25); and a Database's Grid is built once, not once per call (#26).
-PRJXRAY_HASH=1cd6ae3e6afff798201259e17aa605afe97b86d6
+PRJXRAY_HASH=5b7b4ce06e7e3c15cc8eea73ad9d31f39bfe7f48
 # The database the engine is configured against and installs, at the
 # openXC7/prjxray-db tip.  The engine's CI still names b12466df
-# (PRJXRAY_DB_REV); #37-#44 since then add ICAP.IN_USE in cfg_center_mid for
-# every family, drop the zynq7 MMCM CLKFBIN bit 28_1015, select IBUFDS_GTE2
-# ODIV2 into MGTCLKOUT, restore the xc7z045 HR-bank pins, give the 30 parts of
-# parts.yaml that had no directory one, and give the xc7s25csga225 parts real
-# part.yaml/part.json files.  The engine still configures against a checkout.
-PRJXRAY_DB_HASH=0c3504f26f5cf77b6a7605c7bc83ebe1ac67b26f
+# (PRJXRAY_DB_REV); since 0c3504f2, #45-#53 add the zynq7 xc7z015 fabric and
+# its xc7z015clg485-{1,2,3} parts, IOB_Y0.LVDS_25.DIFF_TERM in LIOB33/RIOB33
+# for artix7, spartan7, zynq7 and kintex7, CFG_CENTER_MID.DNA_PORT.IN_USE for
+# the same four families, GTPE2_COMMON.GTGREFCLK0_USED, and the monitor_bot
+# XADC configuration, enable and site pin pips.  The engine still configures
+# against a checkout.
+PRJXRAY_DB_HASH=6ce4c9ce5126517ca7c688994629e4d2496575c7
 
 # The engine's bitstream assembler, which the makefiles now call instead of the
 # fasm2frames + xc7frames2bit pair: same frames, one process, 9x to 120x faster
