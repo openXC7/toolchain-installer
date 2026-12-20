@@ -152,12 +152,14 @@ PRJXRAY_DB_HASH=6ce4c9ce5126517ca7c688994629e4d2496575c7
 # published versions immutable, so unlike the flake this does not need a
 # registry snapshot.
 #
-# 4939337a is lromor/fpga-assembler main: #50-#63 resolve pseudo-PIPs before
+# a0f32fad is lromor/fpga-assembler main: #50-#63 resolve pseudo-PIPs before
 # applying tile bit aliases, write the data length into the .bit header before
 # the data, count long-literal words from the least significant digit, fix the
 # bitstream writer's include-cleaner findings, add the Arty A7-35T hardware
-# tests, and move the build to Bazel 9 through nixpkgs' bazelPackage.
-FPGA_ASSEMBLER_HASH=4939337a337c91e0e236aa94a66cc71ac516ff44
+# tests, and move the build to Bazel 9 through nixpkgs' bazelPackage; #67 adds
+# --spi_buswidth, --spi_32bit_addr and --configrate (Vivado's SPI_BUSWIDTH,
+# SPI_32BIT_ADDR and CONFIGRATE), which change nothing unless given.
+FPGA_ASSEMBLER_HASH=a0f32fad2399cebba640dd81e4d96a7633d37a76
 BAZEL_VERSION=9.1.1
 
 # Portable "number of cpus" helper (macOS has no nproc by default).
