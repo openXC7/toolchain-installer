@@ -35,6 +35,12 @@ YOSYS_HASH=v0.71
 # replaces nextpnr-xilinx, which is archived -- 0.9.8 was that line's last
 # release and the toolchain now builds this instead.
 #
+# 23853bb4 is main at 2026-12-30.  Since 12b4fb47 it clocks an input register
+# on the single pad at the top of an I/O bank (#380): before, fasm2frames
+# dropped the clock bits with only a message, and the register had no clock.
+# Its CI names the prjxray and prjxray-db revisions pinned below.  Chipdbs made
+# by an older pin must be rebuilt (#389).
+#
 # 12b4fb47 is main's merge of #288 (2026-12-05), 173 commits on from 42d06c5f.
 # Since 42d06c5f, by area: timing -- --timing-cal prices each arc from a
 # calibration table, with the xc7a50t-1 slow corner matched to Vivado and an
@@ -101,9 +107,9 @@ YOSYS_HASH=v0.71
 # OFB shape above was accepted but never worked in hardware), and -o preplaced
 # / -o prerouted / -o holdbufs replaying a reference build's placement and
 # routing (#30).
-NEXTPNR_HASH=12b4fb47e13de471fe434ef957baebbf2c090545
-# The frame tools, at the openXC7/prjxray tip.  The engine's own CI still names
-# 54fea88c (PRJXRAY_REV); #34-#56 since then move fasm2frames and bit2fasm into
+NEXTPNR_HASH=23853bb4f521e697292321932de495ddeb5db716
+# The frame tools, at the revision the engine's own CI names (PRJXRAY_REV).
+# Since 54fea88c, #34-#56 move fasm2frames and bit2fasm into
 # the prjxray package with console scripts, make pyjson5 optional, validate
 # bitread/segmatch/frames input, add sanitizer and CI coverage, and carry the
 # CMake/YAML dependency fixes.  Since 1cd6ae3e, fasm2frames reports a missing
@@ -129,16 +135,16 @@ NEXTPNR_HASH=12b4fb47e13de471fe434ef957baebbf2c090545
 # offsets of IOB33/IOI3 and IOB18 (#20, #21); checkdb keeps bit occupancy in a
 # bitmap (#24) and accepts declared aliases in its strict duplicate detection
 # (#25); and a Database's Grid is built once, not once per call (#26).
-PRJXRAY_HASH=5b7b4ce06e7e3c15cc8eea73ad9d31f39bfe7f48
-# The database the engine is configured against and installs, at the
-# openXC7/prjxray-db tip.  The engine's CI still names b12466df
-# (PRJXRAY_DB_REV); since 0c3504f2, #45-#53 add the zynq7 xc7z015 fabric and
+PRJXRAY_HASH=d599ac685a9b8595ea28da3b02429e91b01e3702
+# The database the engine is configured against and installs, at the revision
+# the engine's own CI names (PRJXRAY_DB_REV).
+# Since 0c3504f2, #45-#53 add the zynq7 xc7z015 fabric and
 # its xc7z015clg485-{1,2,3} parts, IOB_Y0.LVDS_25.DIFF_TERM in LIOB33/RIOB33
 # for artix7, spartan7, zynq7 and kintex7, CFG_CENTER_MID.DNA_PORT.IN_USE for
 # the same four families, GTPE2_COMMON.GTGREFCLK0_USED, and the monitor_bot
 # XADC configuration, enable and site pin pips.  The engine still configures
 # against a checkout.
-PRJXRAY_DB_HASH=6ce4c9ce5126517ca7c688994629e4d2496575c7
+PRJXRAY_DB_HASH=61b0b32f79d3b6d71f5731429916bd8908c55812
 
 # The engine's bitstream assembler, which the makefiles now call instead of the
 # fasm2frames + xc7frames2bit pair: same frames, one process, 9x to 120x faster
